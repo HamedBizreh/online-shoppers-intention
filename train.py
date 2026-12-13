@@ -4,8 +4,8 @@ import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
 
-from src.models import get_models
-from src.evaluation import evaluate_cv
+from src.models import get_models, get_param_grids
+from src.evaluation import evaluate_cv, tune_model
 from src.preprocessing import build_preprocessor
 from src.config import DATA_PATH, FIGURES_DIR, RANDOM_STATE, TARGET, TEST_SIZE
 
@@ -68,6 +68,23 @@ def main():
     print("\n=== Cross-Validation Results ===")
     print(pd.DataFrame(results).round(4))
 
+    # Hyperparameter tuning
+    print("\n=== Hyperparameter Tuning ===")
+
+    params = get_param_grids()
+
+    for name, model in get_models().items():
+        print("\nTuning:", name)
+
+        pipeline = make_pipeline(
+            build_preprocessor(X_train),
+            model
+        )
+
+        search = tune_model(pipeline, params[name], X_train, y_train)
+
+        print("Best parameters:", search.best_params_)
+        print("Best F1:", round(search.best_score_, 4))
 
 if __name__ == "__main__":
     main()
