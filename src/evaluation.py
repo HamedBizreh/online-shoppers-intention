@@ -3,6 +3,10 @@ from src.config import RANDOM_STATE
 
 from sklearn.model_selection import GridSearchCV
 
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
+from sklearn.metrics import confusion_matrix, roc_curve, roc_auc_score
+
+
 def evaluate_cv(model, X, y):
     cv = StratifiedKFold(
         n_splits=5,
@@ -35,3 +39,22 @@ def tune_model(model, params, X, y):
     search.fit(X, y)
 
     return search
+
+# Evaluate the model on test data
+def evaluate_test(model, X, y):
+    predictions = model.predict(X)
+
+    if hasattr(model, "predict_proba"):
+        scores = model.predict_proba(X)[:, 1]
+    else:
+        scores = model.decision_function(X)
+
+    return {
+        "Accuracy": accuracy_score(y, predictions),
+        "Precision": precision_score(y, predictions, zero_division=0),
+        "Recall": recall_score(y, predictions, zero_division=0),
+        "F1": f1_score(y, predictions, zero_division=0),
+        "AUC": roc_auc_score(y, scores),
+        "Confusion Matrix": confusion_matrix(y, predictions),
+        "ROC": roc_curve(y, scores)
+    }
