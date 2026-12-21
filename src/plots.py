@@ -1,6 +1,6 @@
 import matplotlib.pyplot as plt
 from sklearn.metrics import ConfusionMatrixDisplay
-from src.config import FIGURES_DIR
+from src.config import FIGURES_DIR, TARGET
 
 
 # Plot confusion matrix
@@ -38,4 +38,34 @@ def plot_feature_importance(name, importance):
     plt.title(name + " - Feature Importance")
     plt.tight_layout()
     plt.savefig(FIGURES_DIR / "feature_importance.png")
+    plt.close()
+
+def plot_purchase_rate(data, column, order=None):
+    rate = data.groupby(column)[TARGET].mean() * 100
+
+    if order:
+        rate = rate.reindex([value for value in order if value in rate.index])
+
+    plt.figure(figsize=(8, 5))
+    rate.plot(kind="bar", label="Purchase rate")
+    plt.axhline(data[TARGET].mean() * 100, linestyle="--", color="gray", label="Overall rate")
+    plt.ylabel("Purchase rate (%)")
+    plt.title(f"Purchase Rate by {column}")
+    plt.xticks(rotation=0)
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(FIGURES_DIR / f"purchase_rate_by_{column.lower()}.png")
+    plt.close()
+
+
+def plot_page_values(data):
+    groups = [data.loc[~data[TARGET], "PageValues"], data.loc[data[TARGET], "PageValues"]]
+
+    plt.figure(figsize=(6, 5))
+    plt.boxplot(groups, showfliers=False)
+    plt.xticks([1, 2], ["No purchase", "Purchase"])
+    plt.ylabel("PageValues")
+    plt.title("PageValues by Purchase Outcome")
+    plt.tight_layout()
+    plt.savefig(FIGURES_DIR / "page_values_by_revenue.png")
     plt.close()
