@@ -1,3 +1,6 @@
+import json
+
+import joblib
 import matplotlib.pyplot as plt
 import pandas as pd
 
@@ -7,7 +10,7 @@ from sklearn.pipeline import make_pipeline
 from src.models import get_models, get_param_grids
 from src.evaluation import evaluate_cv, tune_model, evaluate_test
 from src.preprocessing import build_preprocessor
-from src.config import DATA_PATH, FIGURES_DIR, RANDOM_STATE, TARGET, TEST_SIZE
+from src.config import DATA_PATH, FIGURES_DIR, MODELS_DIR, RESULTS_DIR, RANDOM_STATE, TARGET, TEST_SIZE
 from src.plots import plot_confusion_matrix, plot_roc_curve
 
 
@@ -51,6 +54,10 @@ def main():
     results = []
     params = get_param_grids()
 
+    best_params = {}
+    curves = {}
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+
     for name, model in get_models().items():
         print("\nTraining:", name)
 
@@ -64,6 +71,19 @@ def main():
 
         plot_confusion_matrix(name, test["Confusion Matrix"])
         plot_roc_curve(name, test["ROC"], test["AUC"])
+
+        #save best model
+        file_name = name.lower().replace(" ", "_")
+        joblib.dump(search.best_estimator_, MODELS_DIR / f"{file_name}.joblib", compress=3)
+
+        best_params[name] = {k.split("__")[1]: v for k, v in search.best_params_.items()}
+
+        fpr, tpr, _ = test["ROC"]
+        curves[name] = {
+            "confusion_matrix": test["Confusion Matrix"].tolist(),
+            "fpr": fpr.tolist(),
+            "tpr": tpr.tolist()
+        }
 
         results.append({
             "Model": name,
@@ -82,10 +102,22 @@ def main():
 
     print("\n=== Model Comparison ===")
     print(df.round(4).to_string(index=False))
-    df.to_csv(FIGURES_DIR.parent / "model_comparison.csv", index=False)
 
-    print("\nBest Model:", df.iloc[0]["Model"])
+    #save result
+    df.to_csv(RESULTS_DIR / "model_comparison.csv", index=False)
+
+    best_name = df.iloc[0]["Model"]
+    print("\nBest Model:", best_name)
     print("Selected based on the highest tuned CV F1-score.")
+
+    with open(RESULTS_DIR / "best_params.json", "w") as f:
+        json.dump(best_params, f, indent=4)
+
+    with open(RESULTS_DIR / "test_curves.json", "w") as f:
+        json.dump(curves, f)
+
+    with open(RESULTS_DIR / "best_model.json", "w") as f:
+        json.dump({"best_model": best_name}, f, indent=4)
 
 
 if __name__ == "__main__":
