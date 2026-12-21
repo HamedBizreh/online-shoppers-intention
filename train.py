@@ -24,6 +24,10 @@ def main():
     print(f"Categorical features ({len(CATEGORICAL_FEATURES)}):", ", ".join(CATEGORICAL_FEATURES))
     print("Missing values:", data.isna().sum().sum())
     print("Duplicates:", data.duplicated().sum())
+    #to remove duplicates and reset index
+    data = data.drop_duplicates().reset_index(drop=True)
+    print("Shape after removing duplicates:", data.shape)
+    #----
     print(data[TARGET].value_counts(normalize=True).round(4))
 
     X = data.drop(columns=TARGET)
@@ -67,15 +71,21 @@ def main():
     curves = {}
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
 
-    for name, model in get_models().items():
+    for name, model in get_models(y_train).items():
         print("\nTraining:", name)
 
         pipeline = make_pipeline(build_preprocessor(X_train), model)
 
         cv = evaluate_cv(pipeline, X_train, y_train)
+        #i added cv to evaluate the model using cross-validation and get a more robust estimate of its performance
         search = tune_model(pipeline, params[name], X_train, y_train)
-        test = evaluate_test(search.best_estimator_, X_test, y_test)
+        best_model = search.best_estimator_
 
+        if name == "SVM":
+            best_model.set_params(svc__probability=True).fit(X_train, y_train)
+
+        test = evaluate_test(best_model, X_test, y_test)
+        #----
         print("Best parameters:", search.best_params_)
 
         plot_confusion_matrix(name, test["Confusion Matrix"])
@@ -83,8 +93,8 @@ def main():
 
         #save best model
         file_name = name.lower().replace(" ", "_")
-        best_models[name] = search.best_estimator_
-        joblib.dump(search.best_estimator_, MODELS_DIR / f"{file_name}.joblib", compress=3)
+        best_models[name] = best_model
+        joblib.dump(best_model, MODELS_DIR / f"{file_name}.joblib", compress=3)
 
         best_params[name] = {k.split("__")[1]: v for k, v in search.best_params_.items()}
 
