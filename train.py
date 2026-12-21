@@ -9,9 +9,9 @@ from sklearn.pipeline import make_pipeline
 
 from src.models import get_models, get_param_grids
 from src.preprocessing import build_preprocessor
-from src.config import DATA_PATH, FIGURES_DIR, MODELS_DIR, RESULTS_DIR, RANDOM_STATE, TARGET, TEST_SIZE
+from src.config import DATA_PATH, FIGURES_DIR, MODELS_DIR, RESULTS_DIR, RANDOM_STATE, TARGET, TEST_SIZE, NUMERIC_FEATURES, CATEGORICAL_FEATURES
 from src.evaluation import evaluate_cv, tune_model, evaluate_test, compute_feature_importance
-from src.plots import plot_confusion_matrix, plot_roc_curve, plot_feature_importance
+from src.plots import plot_confusion_matrix, plot_roc_curve, plot_feature_importance, plot_purchase_rate, plot_page_values
 
 
 def main():
@@ -20,6 +20,8 @@ def main():
     # Data exploration
     print("Dataset shape:", data.shape)
     print("Target:", TARGET)
+    print(f"Numeric features ({len(NUMERIC_FEATURES)}):", ", ".join(NUMERIC_FEATURES))
+    print(f"Categorical features ({len(CATEGORICAL_FEATURES)}):", ", ".join(CATEGORICAL_FEATURES))
     print("Missing values:", data.isna().sum().sum())
     print("Duplicates:", data.duplicated().sum())
     print(data[TARGET].value_counts(normalize=True).round(4))
@@ -49,6 +51,12 @@ def main():
     plt.tight_layout()
     plt.savefig(FIGURES_DIR / "feature_distributions.png")
     plt.close()
+
+    #plot visualizations
+    months = ["Feb", "Mar", "May", "June", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    plot_purchase_rate(data, "Month", order=months)
+    plot_purchase_rate(data, "VisitorType")
+    plot_page_values(data)
 
     # Model training and evaluation
     results = []
