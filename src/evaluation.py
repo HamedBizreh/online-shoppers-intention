@@ -1,3 +1,6 @@
+import pandas as pd
+from sklearn.inspection import permutation_importance
+
 from sklearn.model_selection import StratifiedKFold, cross_validate
 from src.config import RANDOM_STATE
 
@@ -58,3 +61,20 @@ def evaluate_test(model, X, y):
         "Confusion Matrix": confusion_matrix(y, predictions),
         "ROC": roc_curve(y, scores)
     }
+
+def compute_feature_importance(model, X, y):
+    result = permutation_importance(
+        model, X, y,
+        scoring="f1",
+        n_repeats=10,
+        random_state=RANDOM_STATE,
+        n_jobs=-1
+    )
+
+    importance = pd.DataFrame({
+        "Feature": X.columns,
+        "Importance": result.importances_mean,
+        "Std": result.importances_std
+    })
+
+    return importance.sort_values("Importance", ascending=False)

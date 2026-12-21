@@ -8,10 +8,10 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
 
 from src.models import get_models, get_param_grids
-from src.evaluation import evaluate_cv, tune_model, evaluate_test
 from src.preprocessing import build_preprocessor
 from src.config import DATA_PATH, FIGURES_DIR, MODELS_DIR, RESULTS_DIR, RANDOM_STATE, TARGET, TEST_SIZE
-from src.plots import plot_confusion_matrix, plot_roc_curve
+from src.evaluation import evaluate_cv, tune_model, evaluate_test, compute_feature_importance
+from src.plots import plot_confusion_matrix, plot_roc_curve, plot_feature_importance
 
 
 def main():
@@ -55,6 +55,7 @@ def main():
     params = get_param_grids()
 
     best_params = {}
+    best_models = {}
     curves = {}
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -74,6 +75,7 @@ def main():
 
         #save best model
         file_name = name.lower().replace(" ", "_")
+        best_models[name] = search.best_estimator_
         joblib.dump(search.best_estimator_, MODELS_DIR / f"{file_name}.joblib", compress=3)
 
         best_params[name] = {k.split("__")[1]: v for k, v in search.best_params_.items()}
@@ -118,6 +120,13 @@ def main():
 
     with open(RESULTS_DIR / "best_model.json", "w") as f:
         json.dump({"best_model": best_name}, f, indent=4)
+
+    importance = compute_feature_importance(best_models[best_name], X_test, y_test)
+    importance.to_csv(RESULTS_DIR / "feature_importance.csv", index=False)
+    plot_feature_importance(best_name, importance)
+
+    print("\n=== Feature Importance ===")
+    print(importance.round(4).to_string(index=False))
 
 
 if __name__ == "__main__":

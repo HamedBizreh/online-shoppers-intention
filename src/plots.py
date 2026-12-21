@@ -28,3 +28,14 @@ def plot_roc_curve(name, roc, auc):
     plt.tight_layout()
     plt.savefig(FIGURES_DIR / f"{name}_roc_curve.png")
     plt.close()
+
+def plot_feature_importance(name, importance):
+    data = importance.sort_values("Importance")
+
+    plt.figure(figsize=(8, 6))
+    plt.barh(data["Feature"], data["Importance"], xerr=data["Std"])
+    plt.xlabel("Drop in F1 when shuffled")
+    plt.title(name + " - Feature Importance")
+    plt.tight_layout()
+    plt.savefig(FIGURES_DIR / "feature_importance.png")
+    plt.close()
