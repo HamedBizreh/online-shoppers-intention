@@ -38,7 +38,7 @@ def tune_model(model, params, X, y):
         random_state=RANDOM_STATE
     )
 
-    search = GridSearchCV(model, params, cv=cv, scoring="f1")
+    search = GridSearchCV(model, params, cv=cv, scoring="f1", n_jobs=-1)# i added n_jobs=-1 to use all available cores for parallel processing and speed up the grid search process
     search.fit(X, y)
 
     return search
