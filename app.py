@@ -205,10 +205,10 @@ with predict_tab:
 
         probability = models[model_name].predict_proba(session)[0, 1]
 
-        if probability >= 0.5:
-            st.success(f"**Likely to purchase**, with a probability of {probability:.1%} ({model_name})")
+        if models[model_name].predict(session)[0]:
+            st.success(f"**Likely to purchase** ({model_name}, score {probability:.1%})")
         else:
-            st.error(f"**Unlikely to purchase**, with a probability of {probability:.1%} ({model_name})")
+            st.error(f"**Unlikely to purchase** ({model_name}, score {probability:.1%})")
         st.progress(float(probability))
         st.caption("Most models were trained with class weights, and Naive Bayes tends to be overconfident, "
                    "so probabilities lean higher than the real purchase rate. Treat them as a score rather than an exact chance.")
