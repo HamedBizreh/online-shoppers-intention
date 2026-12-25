@@ -2,7 +2,7 @@
 
 An interactive machine learning web app that predicts whether an online shopping session will end in a purchase. It compares five classifiers (Naive Bayes, Decision Tree, Random Forest, XGBoost and SVM), shows their cross-validation and test results, explains which features matter most, and lets you enter a session's details to get a live prediction.
 
-**Live app:** YOUR-APP-LINK
+**Live app:** https://shopper-purchase-prediction.streamlit.app
 
 **Course:** Machine Learning (10672311), An-Najah National University, Fall 2026
 
